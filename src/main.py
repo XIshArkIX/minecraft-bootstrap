@@ -110,39 +110,45 @@ if __name__ == "__main__":
         files = destination.glob("*")
         has_files = any([file.name != "eula.txt" for file in files])
 
+        skip_pack_install = False
         if has_files:
             if args.pass_if_exists:
-                raise SystemExit(0)
-            if not args.force_install:
+                skip_pack_install = True
+            elif not args.force_install:
                 parser.error(
                     "The destination directory is not empty. Use --force-install to overwrite it")
 
-        eula_file = destination / "eula.txt"
-        if not eula_file.exists():
-            eula_file.write_text(
-                "#By changing the setting below to TRUE you are indicating your agreement to our EULA (https://aka.ms/MinecraftEULA).\neula=true")
+        if not skip_pack_install:
+            eula_file = destination / "eula.txt"
+            if not eula_file.exists():
+                eula_file.write_text(
+                    "#By changing the setting below to TRUE you are indicating your agreement to our EULA (https://aka.ms/MinecraftEULA).\neula=true")
 
-        if serverType == ServerType.VANILLA:
-            if args.version is None:
+            if serverType == ServerType.VANILLA:
+                if args.version is None:
+                    parser.error(
+                        "The Minecraft version is required for vanilla bootstrap")
+
+                vanillaBootstrap(args.version, destination)
+            elif serverType == ServerType.MANUAL:
+                if args.server_pack_url is None:
+                    parser.error(
+                        "The server pack URL is required for manual bootstrap")
+
+                manualBootstrap(args.server_pack_url, destination)
+
+                if args.download_server_jar:
+                    downloadServerJar(destination, args.force_install)
+            elif serverType == ServerType.CURSEFORGE:
                 parser.error(
-                    "The Minecraft version is required for vanilla bootstrap")
-
-            vanillaBootstrap(args.version, destination)
-        elif serverType == ServerType.MANUAL:
-            if args.server_pack_url is None:
-                parser.error(
-                    "The server pack URL is required for manual bootstrap")
-
-            manualBootstrap(args.server_pack_url, destination)
-
-            if args.download_server_jar:
-                downloadServerJar(destination, args.force_install)
-        elif serverType == ServerType.CURSEFORGE:
-            parser.error(
-                "CurseForge bootstrap is not implemented yet")
+                    "CurseForge bootstrap is not implemented yet")
+        else:
+            print("Pack already installed, skipping pack installation", flush=True)
 
         # Modrinth mods (optional) - preflight always, download only with
         # the explicit --download-modrinth-mods flag.
+        # Runs even when the pack already exists (--pass-if-exists) so that
+        # new mods can be added on top of an installed server.
         if args.modrinth_mod:
             plan = preflightModrinthMods(
                 args.modrinth_mod,
@@ -162,12 +168,13 @@ if __name__ == "__main__":
                     "Preflight passed. To download these mods, pass "
                     "--download-modrinth-mods.", flush=True)
 
-        serverProperties = buildServerProperties(args.server_properties)
-        customizeServerProperties(destination, serverProperties)
+        if not skip_pack_install:
+            serverProperties = buildServerProperties(args.server_properties)
+            customizeServerProperties(destination, serverProperties)
 
-        if args.server_icon_url is not None:
-            downloadServerIcon(args.server_icon_url,
-                               destination)
+            if args.server_icon_url is not None:
+                downloadServerIcon(args.server_icon_url,
+                                   destination)
 
     except ApplicationError as exc:
         print(f"Error: {exc}", file=sys.stderr)

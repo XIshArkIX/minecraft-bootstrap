@@ -62,7 +62,9 @@ suggest a different game version, and refuses to proceed on incompatibility.
 - `--accept-eula` — required; accept the EULA.
 - `--type` — `vanilla`, `curseforge` (not implemented yet), or `manual`.
 - `--destination` — target directory.
-- `--pass-if-exists` — exit 0 if the directory is non-empty.
+- `--pass-if-exists` — skip pack installation if the directory is non-empty.
+  Modrinth mods are still verified (and downloaded, if enabled) on top
+  of an already installed server.
 - `--force-install` — overwrite a non-empty destination.
 - `--download-server-jar` — also download the NeoForge server starter jar
   (manual mode).
