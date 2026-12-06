@@ -6,7 +6,8 @@ alwaysApply: false
 # ZigLang and Python Naming Convention Agreement
 
 ## 1. General Principles
-- Use **camelCase** for variables, functions, object properties
+- Use **camelCase** for variables, functions, object properties (Zig)
+- Use **snake_case** for Python variables, functions, methods (Python PEP 8)
 - Use **PascalCase** for classes, constructors
 - Use **UPPER_SNAKE_CASE** for constants (values known before execution and immutable)
 - Names should be **meaningful** and in English
@@ -19,136 +20,75 @@ var userName = "John";
 const maxItems = 10;
 
 fn getUserData() { ... }
-fn calculateTotalPrice() { ... }
 ```
-
 ```python
-# camelCase
-userName = "John"
-maxItems = 10
+# snake_case
+user_name = "John"
+max_items = 10
 
 
-def getUserData():
-  pass
-
-
-def calculateTotalPrice():
+def get_user_data():
   pass
 ```
 
 ## 3. Structures and their Constructors
-
 ```zig
 // PascalCase
 const UserProfile = struct { ... }
-fn DatabaseConnection() { ... } // constructor
 ```
-
 ```python
 # PascalCase
 class UserProfile:
   def __init__(self):
-    self.profileData = {}
-
-
-class DatabaseConnection:
-  def __init__(self):
-    self.connectionString = ""
+    self.profile_data = {}
 ```
 
 ## 4. Constants
-
 ```zig
 // UPPER_SNAKE_CASE for immutable values
 const API_ENDPOINT = "https://api.example.com";
-const MAX_RETRY_ATTEMPTS = 3;
 ```
-
 ```python
 # UPPER_SNAKE_CASE for immutable values
 API_ENDPOINT = "https://api.example.com"
-MAX_RETRY_ATTEMPTS = 3
 ```
 
 ## 5. Private Fields and Methods
-
-```zig
-// Prefix _ for protected/private (conventionally)
-const User = struct {
-  init(self: *User) {
-    self._internalId = 1; // "protected" field
-  }
-
-  _privateHelperMethod() { ... } // for internal use
-}
-```
-
 ```python
 # Prefix _ for protected/private (by convention)
 class User:
   def __init__(self):
-    self._internalId = 1
+    self._internal_id = 1
 
-  def _privateHelperMethod(self):
-    return self._internalId
+  def _private_helper_method(self):
+    return self._internal_id
 ```
 
 ## 6. Boolean Variables/Functions
-
 * Use prefixes is, has, can, should:
-
-```zig
-var isActive = true;
-const hasPermission = false;
-fn isValid() { ... }
-```
-
 ```python
-isActive = True
-hasPermission = False
+is_active = True
+has_permission = False
 
 
-def isValid(userData):
-  return bool(userData)
+def is_valid(user_data):
+  return bool(user_data)
 ```
 
 ## 7. Arrays, slices, sentinels
-
-* Use plural names or with explanatory suffix:
-
-```zig
-const users = .{"John", "Alice"};
-const userList = [...];
-```
-
 ```python
 users = ["John", "Alice"]
-userList = list(users)
+user_list = list(users)
 ```
 
 ## 8. Modules (Import/Export)
-
-* File names: kebab-case (e.g., user-service.zig)
-* Export names: camelCase/PascalCase
-
-```zig
-// Import
-const validateSemver = @import("utils/validate-semver.zig");
-
-// Export
-pub const apiKey = "abc123";
-pub const HttpClient = struct { ... }
-```
-
 * Python modules and packages: snake_case file names (e.g., user_service.py)
-* Export names: camelCase for functions, PascalCase for classes
-
+* Export names: snake_case for functions, PascalCase for classes
 ```python
-# Import
-from utils.validate_semver import validateSemver
+from utils.validate_semver import validate_semver
 
-# Export
-def apiKey():
+
+def api_key():
   return "abc123"
 
 
@@ -157,51 +97,33 @@ class HttpClient:
 ```
 
 ## 9. Events and Handlers
-
 * Use prefixes on or handle for handlers:
-
-```zig
-fn onClick() { ... }
-fn handleSubmit() { ... }
-```
-
 ```python
-def onClick():
+def on_click():
   pass
 
 
-def handleSubmit(formData):
-  return formData
+def handle_submit(form_data):
+  return form_data
 ```
 
 ## 10. Exceptions
-
 * Use suffix Error for errors:
-
-```zig
-const myErrorsUnion = error.ValidationError || error.NotSetError;
-```
-
 ```python
 class ValidationError(Exception):
-  pass
-
-
-class NotSetError(Exception):
   pass
 ```
 
 ## 11. Good vs Bad Examples
 | Bad |	Good |
 |---|---|
-| var a = 5; | var itemCount = 5; |
-| fn calc() { ... } |	fn calculateTotal() { ... } |
+| var a = 5; | var item_count = 5; (Python: item_count) |
+| fn calc() { ... } |	fn calculate_total() { ... } (Python: calculate_total) |
 | const c = 'USD'; |	const CURRENCY = 'USD'; |
 | const userProfile = struct { ... } |	const UserProfile = struct { ... } |
 
 
 ## 12. Additional Recommendations
-
 * Avoid single-letter names (except for iterators like i, j in loops)
-* For abbreviations: either all letters in same case (XMLHttpRequest) or camelCase (getUserById)
-* Use consistent names for same entities (e.g., userId everywhere, not id/userID/uid)
+* For abbreviations in Python, use lowercase in snake_case names (e.g., api_key, http_client)
+* Use consistent names for same entities (e.g., user_id everywhere, not id/userID/uid)

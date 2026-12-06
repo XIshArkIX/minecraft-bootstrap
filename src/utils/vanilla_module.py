@@ -5,6 +5,8 @@ from errors import DownloadError, ExtractionError, InstallationError
 from typing import Optional
 from pathlib import Path
 
+from utils.get_optimal_block_size import safe_get_optimal_block_size
+
 
 MC_VERSIONS_NET_URL = "https://mcversions.net/download/"
 SERVER_JAR_URL_PATTERN = r"https://piston-data\.mojang\.com/v1/objects/[0-9a-f]+/server\.jar"
@@ -21,8 +23,12 @@ def fetchServerJarUrl(version: str) -> Optional[str]:
     downloadPageUrl = f"{MC_VERSIONS_NET_URL}{version}"
     print(
         f"Fetching server jar URL from {downloadPageUrl}\t", end="", flush=True)
-    response = requests.get(downloadPageUrl, headers=DEFAULT_HEADERS,
-                            timeout=HTTP_TIMEOUT, allow_redirects=True)
+    try:
+        response = requests.get(downloadPageUrl, headers=DEFAULT_HEADERS,
+                                timeout=HTTP_TIMEOUT, allow_redirects=True)
+        response.raise_for_status()
+    except requests.RequestException as exc:
+        raise DownloadError(f"Failed to fetch server jar URL: {exc}") from exc
     serverJarUrl = extractServerJarUrl(response.text)
     if serverJarUrl is None:
         raise ExtractionError(
@@ -33,13 +39,24 @@ def fetchServerJarUrl(version: str) -> Optional[str]:
 
 def downloadServerJar(url: str, destination: Path) -> bool:
     print(f"Downloading server jar from {url}\t", end="", flush=True)
-    response = requests.get(url, headers=DEFAULT_HEADERS,
-                            timeout=HTTP_TIMEOUT, allow_redirects=True)
-    if response.status_code != 200:
-        raise DownloadError(
-            f"Failed to download server jar from {url}: {response.status_code}")
-    with open(destination, "wb") as file:
-        file.write(response.content)
+    try:
+        response = requests.get(url, headers=DEFAULT_HEADERS,
+                                timeout=HTTP_TIMEOUT, allow_redirects=True,
+                                stream=True)
+        response.raise_for_status()
+    except requests.RequestException as exc:
+        raise DownloadError(f"Failed to download server jar from {url}: {exc}") from exc
+
+    try:
+        with open(destination, "wb") as file:
+            for chunk in response.iter_content(
+                    chunk_size=safe_get_optimal_block_size(destination.parent)):
+                if chunk:
+                    file.write(chunk)
+    except OSError as exc:
+        raise DownloadError(f"Failed to write server jar: {exc}") from exc
+    finally:
+        response.close()
     print(f"OK")
     return True
 
@@ -55,8 +72,5 @@ def vanillaBootstrap(version: str, destination: Path) -> bool:
     except DownloadError as exc:
         raise InstallationError(
             f"Failed to download server jar: {exc}") from exc
-    except ExtractionError as exc:
-        raise InstallationError(
-            f"Failed to extract server jar: {exc}") from exc
     print(f"Vanilla server {version} bootstrapped successfully")
     return True

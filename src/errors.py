@@ -36,3 +36,11 @@ class ModpackExtractionError(ApplicationError):
 
 class InstallationError(ApplicationError):
     pass
+
+
+class ModrinthApiError(ApplicationError):
+    pass
+
+
+class ModCompatibilityError(ApplicationError):
+    pass

@@ -14,35 +14,48 @@ import io
 
 def downloadServerIcon(url: str, destination: Path) -> bool:
     print(f"Downloading server icon from {url}\t", end="", flush=True)
-    response = requests.get(url, headers=DEFAULT_HEADERS,
-                            timeout=HTTP_TIMEOUT, allow_redirects=True)
-    if response.status_code != 200:
-        raise DownloadError(
-            f"Failed to download server icon from {url}: {response.status_code}")
+    try:
+        response = requests.get(url, headers=DEFAULT_HEADERS,
+                                timeout=HTTP_TIMEOUT, allow_redirects=True)
+        response.raise_for_status()
+    except requests.RequestException as exc:
+        raise DownloadError(f"Failed to download server icon from {url}: {exc}") from exc
 
     destination_file = destination / "server-icon.png"
-    image = Image.open(io.BytesIO(response.content))
-
-    if image.format != "png":
-        image.save(destination_file, format="PNG", sizes=[(64, 64)])
-    else:
-        image.save(destination_file, sizes=[(64, 64)])
+    try:
+        image = Image.open(io.BytesIO(response.content))
+        image = image.convert("RGBA")
+        image = image.resize((64, 64), Image.LANCZOS)
+        image.save(destination_file, format="PNG")
+    except Exception as exc:
+        raise DownloadError(f"Failed to process server icon from {url}: {exc}") from exc
 
     print(f"OK")
     return True
 
 
+def ensureDefaultServerProperties(destination: Path) -> Path:
+    server_properties_file = destination / "server.properties"
+    if server_properties_file.exists():
+        return server_properties_file
+
+    print(f"Server properties file not found, creating default properties")
+    defaultLines: list[str] = list(DEFAULT_SERVER_PROPERTIES_HEADER)
+    for key, value in DEFAULT_SERVER_PROPERTIES.items():
+        defaultLines.append(f"{key}={value}")
+    server_properties_file.write_text("\n".join(defaultLines) + "\n")
+    return server_properties_file
+
+
 def customizeServerProperties(destination: Path, config: Dict[str, str]) -> bool:
     print(
         f"Customizing server properties in {destination}", flush=True)
-    server_properties_file = destination / "server.properties"
 
-    if not server_properties_file.exists():
-        print(f"Server properties file not found, creating default properties")
-        defaultLines: list[str] = list(DEFAULT_SERVER_PROPERTIES_HEADER)
-        for key, value in DEFAULT_SERVER_PROPERTIES.items():
-            defaultLines.append(f"{key}={value}")
-        server_properties_file.write_text("\n".join(defaultLines) + "\n")
+    server_properties_file = ensureDefaultServerProperties(destination)
+
+    if not config:
+        print(f"No custom server properties to merge")
+        return True
 
     print(f"Merging server properties with custom config")
 
